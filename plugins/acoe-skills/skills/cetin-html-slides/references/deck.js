@@ -95,10 +95,26 @@
   document.getElementById('next').addEventListener('click', nextSlide);
   document.getElementById('prev').addEventListener('click', prevSlide);
 
+  /* --- 4b. Forms: the answering reader owns the keyboard and the pointer ---
+     A space typed into a text box must not turn the slide. */
+  function inForm(el) { return !!(el && el.closest && el.closest('form, label, input, textarea, select')); }
+
+  /* Answers are saved by Team Hub's page-forms.js. Where it did not load (the
+     deck opened from disk) the browser would reload the deck and put the
+     answers into its address, so stop that and say why. */
+  document.addEventListener('submit', function (e) {
+    if (!e.target.hasAttribute('data-portal-form') || window.PageForms) { return; }
+    e.preventDefault();
+    window.alert(/^c[sz]/i.test(document.documentElement.lang)
+      ? 'Odpovědi se ukládají jen v prezentaci otevřené na Team Hubu.'
+      : 'Answers are saved only when the deck is opened on Team Hub.');
+  });
+
   /* --- 5. Keyboard --- */
   document.addEventListener('keydown', function (e) {
     if (document.body.classList.contains('editing') && e.target && e.target.isContentEditable) { return; }
     if (e.target && e.target.tagName === 'VIDEO') { return; }   /* let the video own Space */
+    if (inForm(e.target)) { return; }
     switch (e.key) {
       case 'ArrowRight': case ' ': case 'PageDown': e.preventDefault(); nextSlide(); break;
       case 'ArrowLeft':  case 'PageUp':             e.preventDefault(); prevSlide(); break;
@@ -114,6 +130,7 @@
     tx = e.changedTouches[0].clientX; ty = e.changedTouches[0].clientY;
   }, { passive: true });
   document.addEventListener('touchend', function (e) {
+    if (inForm(e.target)) { return; }          /* a range slider is dragged sideways too */
     var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
     if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) { dx < 0 ? nextSlide() : prevSlide(); }
   }, { passive: true });
@@ -144,6 +161,9 @@
       s.classList.remove('active', 'exit-left', 'exit-right', 'stage-left');
     });
     clone.querySelectorAll('.anim').forEach(function (el) { el.removeAttribute('style'); });
+    /* what page-forms.js added on Team Hub; a copy that kept the mark would never send */
+    clone.querySelectorAll('.portal-form-note, .portal-form-status').forEach(function (el) { el.remove(); });
+    clone.querySelectorAll('[data-portal-form-taken]').forEach(function (el) { el.removeAttribute('data-portal-form-taken'); });
     var cs = clone.querySelector('#stage'); if (cs) { cs.removeAttribute('style'); }
     var name = (window.location.pathname.split('/').pop() || 'deck').replace(/\.html?$/i, '') + '-edited.html';
     var url = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' }));

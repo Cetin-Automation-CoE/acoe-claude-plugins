@@ -1,6 +1,6 @@
 ---
 name: cetin-html-slides
-description: Build CETIN-branded HTML presentation decks — a fixed 16:9 stage, chapter-split files, a contents page with per-slide deep links, per-slide on/off switches, and markdown companions holding on-slide text, facilitator notes and the presenter storyline. Use when asked to create, extend, restyle or rebuild a CETIN training deck or slide set as HTML, to turn a content outline or .md into presentable slides, or to convert an existing PowerPoint into this format. Also use when editing slides in a deck that was built this way.
+description: Build CETIN-branded HTML presentation decks — a fixed 16:9 stage, chapter-split files, a contents page with per-slide deep links, per-slide on/off switches, and markdown companions holding on-slide text, facilitator notes and the presenter storyline. Use when asked to create, extend, restyle or rebuild a CETIN training deck or slide set as HTML, to turn a content outline or .md into presentable slides, or to convert an existing PowerPoint into this format. Also use when editing slides in a deck that was built this way, for a presentation meant for Team Hub, and for a deck whose audience answers questions that must be saved.
 ---
 
 # CETIN HTML slide decks
@@ -47,7 +47,8 @@ terms, not as a wall of text — the four things that are easy to assume wrongly
 2. **Sharing as one file is a separate, deliberate step.** If attendees need a single file to
    email or double-click, say so explicitly ("bake this into one file to share") — the skill will
    never do this on its own, because merging always trails the split version by definition, and
-   there's no reason to produce it before it's needed. That step is `bundle_deck.py` (step 8).
+   there's no reason to produce it before it's needed. That step is `bundle_deck.py` (step 7).
+   A deck for **Team Hub** is that case from the start: see "On Team Hub" below.
 3. **Size, once bundled:** aim to stay near ~5 MB so the file is comfortably attachable and opens
    instantly. `bundle_deck.py` prints the final size and, past 5 MB, the concrete levers: link a
    video externally instead of embedding it, compress images harder, or just keep the split
@@ -89,7 +90,8 @@ from `references/master-md-template.md`, storyline included, and get it agreed (
 above) **before** building HTML. Rewriting slides is cheap; rewriting them after the wording has
 been reviewed is not.
 
-Confirm before building: **is this CETIN/work?** (if not, drop the branding entirely), how dense
+Confirm before building: **is this CETIN/work?** (if not, drop the branding entirely), where it
+will be opened (presented, e-mailed, or on **Team Hub** — see "On Team Hub" below), how dense
 the slides should be (speaker-led vs reading-first), and whether on-slide text must be verbatim
 from a source document.
 
@@ -161,7 +163,7 @@ built with `"ready": false` and no `"build"` key; it still renders as a card, gr
 showing the shape of what's coming.
 
 If you build one chapter alone mid-edit for a quick look, that's fine — just rerun `build_all.py`
-before verifying or sharing anything. `verify_deck.py` (step 7) checks the Contents button
+before verifying or sharing anything. `verify_deck.py` (step 8) checks the Contents button
 actually resolves, so a forgotten index rebuild is caught there too, not just here.
 
 **Embed images; reference video.** A 50 MB mp4 becomes ~70 MB of base64. Keep video as a sibling
@@ -194,7 +196,8 @@ python3 scripts/make_index.py index.json      # the contents page, from a hand-w
 
 ### 7. Optional, and only when the user asks: bundle every chapter into one shareable file
 
-**Only when the user asks for a single shareable file.** Don't build this proactively — the
+**Only when the user asks for a single shareable file, or the deck goes on Team Hub.** Don't
+build this proactively — the
 chapter files plus `index.html` are already a complete, presentable deck, and a bundle produced
 before it's needed is just one more thing that can go stale. Wait for something like "bake this
 into one file" or "give me something I can email."
@@ -267,6 +270,36 @@ be sent back so they can be folded into the source.
 **If a supplied description contradicts the screenshots, stop and ask before building it.**
 Copy-paste errors between app descriptions are common and produce two slides claiming the same
 numbers. One question costs a minute; the correction in front of an audience costs more.
+
+## On Team Hub
+
+Team Hub, the ACOE portal, publishes **one HTML file per presentation**. For a deck meant for it:
+
+1. Put `"lang": "cs"` (or `"en"`) into every `build.json`. The bundle takes it over.
+2. Build as usual, then **bundle it (step 7) — a single-chapter deck too**. The chapter files and
+   `index.html` link to each other by file name, so none of them works on the portal by itself.
+   A short deck needs no contents page: leave `home` out of `bundle.json`.
+3. Name the bundle for people: `"out": "Úvod do AI.html"`. The file name is the title in the
+   portal's listing, and the address is derived from it.
+4. Publish that one file as the **`team-hub-post`** skill says, section "Hosted HTML pages":
+   DEV first, then LIVE.
+
+The bundle has no edit mode (`E`): a change goes into the slide, then build and bundle again.
+
+### Slides the audience answers
+
+A question, a vote or feedback inside the deck can be saved, with the name of whoever answered.
+**Read [`../team-hub-post/references/page-forms.md`](../team-hub-post/references/page-forms.md)
+first** (same plugin): how a form is marked, what it can send, who can read the answers, and the
+check on DEV. Then take the *Question slide* from `references/components.md`.
+
+- **The build does the wiring.** A slide holding `<form data-portal-form="…">` makes both builders
+  load the portal's script, and both engines leave keys, clicks and swipes inside a form alone.
+  Add neither by hand.
+- **A slide's own `<script>` goes inside its `<section>`.** The bundle carries over the sections
+  and nothing beside them.
+- **Answers are saved only where the deck is published on Team Hub.** Opened from disk or from an
+  e-mail, pressing Send says so and sends nothing. Tell the user this when you hand over.
 
 ## Compatibility
 

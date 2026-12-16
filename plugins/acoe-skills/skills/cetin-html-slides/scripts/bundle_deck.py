@@ -30,6 +30,10 @@ source and this generates the single file from them — always, never by hand.
 
     python3 bundle_deck.py bundle.json
 
+Paths are relative to the folder bundle.json is in, or absolute. Leave `home` out
+when the deck has no contents page: the file then opens on its first slide and
+has no Contents button.
+
 Every `prefix` MUST be unique: it scopes that chapter's CSS so chapters cannot
 restyle each other (see cssmerge.py). It is also stamped onto each slide element.
 """
@@ -37,6 +41,7 @@ import base64, io, json, mimetypes, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cssmerge
+from build_deck import form_names, page_forms_tag
 
 LI_ICON = ('<svg class="li-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
            '<path d="M6.94 5a1.94 1.94 0 1 1-3.88 0 1.94 1.94 0 0 1 3.88 0zM3.3 8.4h3.4V21H3.3V8.4z'
@@ -268,6 +273,16 @@ def main(cfg_path):
                 print('  presenter links: injected')
             break
 
+    # ---- forms: the script line sits beside the slides in a chapter, so it
+    # is not carried over with them; and Team Hub refuses a second form under a
+    # name already used, which no chapter can notice on its own -------------
+    forms = form_names(''.join(all_slides))
+    twice = sorted({f for f in forms if forms.count(f) > 1})
+    must(not twice, f'data-portal-form name used by more than one form: {twice}')
+    forms_tag = page_forms_tag(''.join(all_slides))
+    if forms:
+        print(f'  forms: {forms} — saved only where the file is published on Team Hub')
+
     all_slides, images = externalise_images(all_slides)
 
     # ---- home view: reuse the contents page, rewrite its links to #abs ----
@@ -291,6 +306,8 @@ def main(cfg_path):
 
     # ---- shell ------------------------------------------------------------
     first = chapters[0][2]
+    lang = re.search(r'<html[^>]*\blang="([^"]*)"', first)
+    lang = lang.group(1) if lang else 'en'
     chrome = re.search(r'(<div class="rail".*?)<div class="deck-viewport"', first, re.S)
     chrome = re.sub(r'<a class="home-btn".*?</a>', '', chrome.group(1), flags=re.S) if chrome else ''
     controls = re.search(r'(<div class="deck-controls".*?</div>\s*</div>)', first, re.S)
@@ -314,7 +331,7 @@ def main(cfg_path):
     slides_html = ''.join(all_slides)
 
     out = f'''<!DOCTYPE html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -342,7 +359,7 @@ window.IMAGES = {{
 <script>
 {engine}
 </script>
-</body>
+{forms_tag}</body>
 </html>
 '''
     dest = rel(cfg['out'])

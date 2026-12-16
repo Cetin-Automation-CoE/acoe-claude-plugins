@@ -1,7 +1,7 @@
 ---
 name: team-hub-post
 description: |
-  Use when creating, writing, translating, updating or publishing a solution post or a hosted HTML page for Team Hub — the ACOE portal (the site calls itself AI Hub) with the /automation-solutions listing. Triggers: "write a Team Hub post", "team hub post", "add a solution to Team Hub", "showcase post", "solution showcase", "publish the post to DEV / LIVE", "napiš příspěvek na Team Hub", "napiš článek na portál", "publikuj řešení", "post z ACOE-1234", writing up a delivered solution from its ACOE Jira Idea, turning a description of a Power Apps / Power BI / Power Automate / RPA solution into Team Hub content, a page or deck whose form, survey or inputs must be saved ("ulož odpovědi ze stránky"), or a post that does not show up on the portal after it was uploaded.
+  Use when creating, writing, translating, updating or publishing a solution post or a hosted HTML page for Team Hub — the ACOE portal (the site calls itself AI Hub) with the /automation-solutions listing. Triggers: "write a Team Hub post", "team hub post", "add a solution to Team Hub", "showcase post", "solution showcase", "publish the post to DEV / LIVE", "napiš příspěvek na Team Hub", "napiš článek na portál", "publikuj řešení", "prezentace na Team Hub", "post z ACOE-1234", writing up a delivered solution from its ACOE Jira Idea, turning a description of a Power Apps / Power BI / Power Automate / RPA solution into Team Hub content, a page or deck whose form, survey or inputs must be saved ("ulož odpovědi ze stránky"), or a post that does not show up on the portal after it was uploaded.
   Do NOT use for fetching an existing SharePoint showcase page into the team-hub repo — that repo's publish-solution skill does that. Do NOT use for PRD/idea intake — use idea-forge or acoe-jira-idea-intake.
 cowork:
   category: productivity
@@ -19,6 +19,10 @@ Publishing puts the folder into that container — through the Team Hub Posts
 library, where a Logic App does the copying, or by a direct upload from the
 CETIN network — see [Publishing](#publishing). There are two portals, **DEV**
 and **LIVE**, one storage account each.
+
+**Asked for a presentation or a page rather than a post?** Go straight to
+[Hosted HTML pages](#hosted-html-pages): none of the folder, frontmatter or
+Idea rules below apply to it.
 
 ## Two ways in
 
@@ -379,6 +383,17 @@ either way. Two files that slugify alike (`AI Strategy.html` beside
 **Unpublish before renaming.** Unpublish deletes by the file's *current* name,
 so a page renamed after publishing leaves its old blob, card and URL behind
 with nothing to remove them.
+
+### A presentation: build it with `cetin-html-slides`
+
+**When the page is a deck — slides, a presentation, a training — build it with
+the `cetin-html-slides` skill**, its section "On Team Hub", and come back here
+to publish. It has the CETIN slide template and a question slide whose answers
+are saved; do not write slides and their navigation by hand from the page
+template below. What you publish is the **one bundled file**, never its chapter
+files or `index.html`.
+
+A finished `.html` deck the author hands you is published as it is.
 
 ### A page that asks readers for something
 

@@ -94,9 +94,10 @@ with the next version of the data.
 
 ## A page that uses the keyboard
 
-Slide decks listen for keys on the whole document, so a space typed into an
-answer turns the slide and an `e` opens edit mode. Keep the form's keys in the
-form:
+A deck built with `cetin-html-slides` needs nothing here: its engine leaves a
+form's keys and clicks alone, and its build adds the script line. **Any other
+page that listens for keys on the whole document** would act on a space or a
+letter typed into an answer. Keep the form's keys in the form:
 
 ```html
 <script>
