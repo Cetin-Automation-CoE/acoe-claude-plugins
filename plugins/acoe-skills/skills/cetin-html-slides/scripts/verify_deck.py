@@ -22,7 +22,10 @@ async def verify_deck(path, shots, phone=True):
         pg = await b.new_page(viewport={'width': 1280, 'height': 720}, device_scale_factor=1.4)
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.on('console', lambda m: errs.append(f'{m.type}: {m.text}') if m.type == 'error' else None)
+        # Team Hub serves page-forms.js; a deck with a form asks for it and, opened
+        # from disk as here, cannot get it. Expected — any other missing file is not.
+        pg.on('console', lambda m: errs.append(f'{m.type}: {m.text}') if m.type == 'error'
+              and not m.location.get('url', '').endswith('/assets/page-forms.js') else None)
         await pg.goto(url)
         await pg.wait_for_timeout(2400)
         n = await pg.evaluate("() => document.querySelectorAll('.slide').length")

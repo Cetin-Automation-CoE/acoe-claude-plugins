@@ -7,6 +7,7 @@ Fragments keep each slide small enough to edit safely and let you rebuild in sec
     {
       "out":    "DunAI_Topic3.html",
       "title":  "DunAI — AI Exec Training · Topic 3: Prompting",
+      "lang":   "en",
       "shell":  "references/deck-shell.html",
       "js":     "references/deck.js",
       "css":    ["css/components.css", "css/topic3.css"],
@@ -19,8 +20,24 @@ Fragments keep each slide small enough to edit safely and let you rebuild in sec
     }
 
     python3 build_deck.py build.json
+
+`lang` is the language of the slides ("cs", "en"; default "en"). A slide holding
+a `<form data-portal-form="…">` makes the deck load /assets/page-forms.js, the
+Team Hub script that saves the answers — never add that line by hand.
 """
 import json, mimetypes, os, re, sys, base64
+
+PAGE_FORMS = '<script src="/assets/page-forms.js"></script>'
+
+
+def form_names(slides):
+    """The forms these slides hold, by the name Team Hub files answers under."""
+    return re.findall(r'<form\b[^>]*\bdata-portal-form="([^"]*)"', slides)
+
+
+def page_forms_tag(slides):
+    """The script line the slides need: nothing when they ask nothing."""
+    return PAGE_FORMS + '\n' if form_names(slides) and '/assets/page-forms.js' not in slides else ''
 
 
 def data_uri(path):
@@ -50,7 +67,9 @@ def build(cfg_path):
                         '<script>\n' + js + '\n</script>')
     tail = tail.replace('<!-- inline the contents of references/deck.js instead -->', '')
 
-    html = head + body + tail
+    at = tail.rindex('</body>')          # last: the engine's comments name tags too
+    html = head + body + tail[:at] + page_forms_tag(body) + tail[at:]
+    html = replace_once(html, '<html lang="en">', f'<html lang="{cfg.get("lang", "en")}">')
 
     nav = cfg.get('nav')
     nav_js = ('<script>window.DECK_NAV = ' + json.dumps(nav) + ';</script>') if nav else ''

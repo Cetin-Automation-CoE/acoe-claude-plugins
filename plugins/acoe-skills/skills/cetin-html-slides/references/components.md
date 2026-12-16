@@ -42,6 +42,49 @@ Ghost chapter number, agenda list right-aligned, logo bottom-left.
 .activity .asub { font-size:30px; line-height:1.45; color:#34344a; max-width:1200px; }
 ```
 
+### Question slide — the audience answers, Team Hub saves it
+A real form, marked `data-portal-form`. Read "On Team Hub" in SKILL.md first: the answers are
+saved only where the deck is published there.
+```html
+<div class="askwrap anim a-slide d3">
+  <form class="ask" data-portal-form="uvod-do-ai-zpetna-vazba">
+    <fieldset>
+      <legend>Jak užitečné pro vás školení bylo?</legend>
+      <label class="opt"><input type="radio" name="useful" value="Velmi" required> Velmi</label>
+      <label class="opt"><input type="radio" name="useful" value="Částečně"> Částečně</label>
+    </fieldset>
+    <label class="q">Co příště jinak?
+      <textarea name="next" rows="4" maxlength="4000"></textarea></label>
+    <button type="submit">Odeslat</button>
+  </form>
+</div>
+```
+```css
+.askwrap { margin-top:40px; max-width:1240px; }
+.ask fieldset { border:0; margin:0 0 34px; padding:0; }
+.ask legend, .ask .q { display:block; padding:0; font-size:27px; font-weight:700;
+  line-height:1.4; color:var(--cetin-blue); }
+.ask legend { margin-bottom:16px; }
+.ask .q + .q { margin-top:30px; }
+.ask .opt { display:inline-flex; align-items:center; gap:14px; margin-right:44px; font-size:25px;
+  color:var(--ink); cursor:pointer; }
+.ask input[type=radio], .ask input[type=checkbox] { width:28px; height:28px; margin:0;
+  accent-color:var(--cetin-blue); }
+.ask textarea, .ask select, .ask input[type=text] { display:block; box-sizing:border-box;
+  width:100%; margin-top:14px; padding:16px 20px; font:400 24px/1.4 var(--font); color:var(--ink);
+  background:#fff; border:2px solid var(--rule); border-radius:10px; resize:none; }
+.ask :focus-visible { outline:3px solid var(--light-blue); outline-offset:3px; }
+.ask button { margin-top:28px; padding:16px 44px; border:0; border-radius:999px; cursor:pointer;
+  background:var(--cetin-blue); color:#fff; font:700 22px/1.2 var(--font); }
+.ask :disabled:not(fieldset) { opacity:.65; cursor:default; }   /* sent: still readable */
+/* two lines Team Hub adds under the form: whose name is saved, and what became of the send */
+.portal-form-note { margin:22px 0 0; font-size:20px; line-height:1.4; color:var(--gray-text); }
+.portal-form-status { margin:10px 0 0; min-height:34px; font-size:24px; font-weight:700;
+  color:var(--cetin-blue); }
+```
+Leave **110px free under the form** for those two lines. One or two questions a slide; a third
+one is a second slide with its own form and its own `data-portal-form` name.
+
 ### Full-bleed artwork / video
 ```css
 .artwrap { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; margin-top:18px; }

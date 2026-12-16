@@ -73,6 +73,22 @@ SLIDE_CONTENT = '''<section class="slide" data-slide="{n}">
 </section>
 '''
 
+# A question slide: its form is saved by the portal's /assets/page-forms.js,
+# which the build must load — in the chapter AND in the bundle, where only the
+# slides themselves are carried over and a script line beside them is lost.
+SLIDE_FORM = '''<section class="slide" data-slide="{n}">
+  <div class="pad">
+    <div class="eyebrow">{no} &nbsp;·&nbsp; Chapter Two</div>
+    <h1 class="title">Your turn</h1>
+    <form data-portal-form="{form}">
+      <label>What would help you? <textarea name="help"></textarea></label>
+      <button type="submit">Send</button>
+    </form>
+  </div>
+</section>
+'''
+PAGE_FORMS = '<script src="/assets/page-forms.js"></script>'
+
 # deliberately clashing class name: chapter 2 restyles .st-box for itself.
 # If CSS scoping is broken, chapter 1's box turns red and the test says so.
 CSS_C1 = '.st-box{background:var(--panel);border-left:5px solid var(--cetin-blue);' \
@@ -130,6 +146,7 @@ def main():
         n=2, no='2.1', chapter='Chapter Two', extra=' &nbsp;·&nbsp; Hands on',
         title='Hands on: Build something',
         lede='This chapter restyles .st-box — proof that CSS scoping holds.'))
+    W('slides/c2_22.html', SLIDE_FORM.format(n=3, no='2.2', form='selftest'))
     W('css/c1.css', CSS_C1)
     W('css/c2.css', CSS_C2 + CSS_DIVIDER)
 
@@ -141,12 +158,14 @@ def main():
     # "Contents" button on every deck (a hardcoded href="index.html") can
     # never point at a missing or stale file.
     c1_cfg = {'out': 'Selftest_C1.html', 'title': 'Selftest · Chapter One', 'shell': shell, 'js': js,
+              'lang': 'cs',
               'css': ['css/c1.css'],
               'slides': ['slides/c1_title.html', 'slides/c1_11.html', 'slides/c1_12.html'],
               'nav': {'nextFile': 'Selftest_C2.html', 'nextLabel': 'Chapter Two'},
               'images': {'LOGO_LIGHT': 'assets/logo_light.png', 'LOGO_DARK': 'assets/logo_dark.png'}}
     c2_cfg = {'out': 'Selftest_C2.html', 'title': 'Selftest · Chapter Two', 'shell': shell, 'js': js,
-              'css': ['css/c2.css'], 'slides': ['slides/c2_divider.html', 'slides/c2_21.html'],
+              'css': ['css/c2.css'], 'lang': 'cs',
+              'slides': ['slides/c2_divider.html', 'slides/c2_21.html', 'slides/c2_22.html'],
               'nav': {'prevFile': 'Selftest_C1.html#3', 'isLast': True},
               'images': {'LOGO_LIGHT': 'assets/logo_light.png', 'LOGO_DARK': 'assets/logo_dark.png'}}
     W('build_c1.json', json.dumps(c1_cfg))
@@ -159,7 +178,7 @@ def main():
                   'logo': 'assets/logo_dark.png'},
         'chapters': [
             {'build': 'build_c1.json', 'num': '1', 'title': 'Chapter One', 'sub': 'Three slides.'},
-            {'build': 'build_c2.json', 'num': '2', 'title': 'Chapter Two', 'sub': 'Two slides.'},
+            {'build': 'build_c2.json', 'num': '2', 'title': 'Chapter Two', 'sub': 'Three slides.'},
             {'num': '3', 'title': 'Not built yet', 'sub': 'Proves stub chapters still render.',
              'ready': False, 'file': 'Selftest_C3.html',
              'slides': [['3.1  Placeholder', '', False]]},
@@ -183,6 +202,12 @@ def main():
             stages.append((label, ok))
     else:
         stages.append(('index.html was written', False))
+
+    c1_html = open(os.path.join(work, 'Selftest_C1.html'), encoding='utf-8').read()
+    c2_html = open(os.path.join(work, 'Selftest_C2.html'), encoding='utf-8').read()
+    stages.append(('a chapter with a form loads page-forms.js, once', c2_html.count(PAGE_FORMS) == 1))
+    stages.append(('a chapter without a form does not', PAGE_FORMS not in c1_html))
+    stages.append(('the deck carries its language', '<html lang="cs">' in c1_html))
 
     # ---- 2a. the happy path: verify_deck.py on a chapter WITH its index ----
     # Contrast with 2b below — same check, opposite outcome, because the
@@ -240,7 +265,11 @@ def main():
     if os.path.exists(bundle):
         html = open(bundle, encoding='utf-8').read()
         checks = [
-            ('5 slides in the bundle', html.count('<section class="slide') == 5),
+            ('6 slides in the bundle', html.count('<section class="slide') == 6),
+            ('the bundle loads page-forms.js, once, after the engine',
+             html.count(PAGE_FORMS) == 1
+             and html.index(PAGE_FORMS) > html.index('SINGLE-FILE DECK ENGINE')),
+            ('the bundle carries the language of its chapters', '<html lang="cs">' in html),
             ('chapter CSS is scoped', '.c1 .st-box' in html and '.c2 .st-box' in html),
             # A divider shares its <section class="slide divider"> element with
             # `slide` — it is not a descendant, so its rule must COMPOUND
@@ -258,6 +287,32 @@ def main():
         ]
         for label, ok in checks:
             stages.append((label, ok))
+
+    # two forms under one name: the portal refuses the second one, so the
+    # bundler must refuse first — each chapter on its own looks fine.
+    W('slides/c1_form.html', SLIDE_FORM.format(n=1, no='1.9', form='selftest'))
+    W('build_dup.json', json.dumps(dict(c1_cfg, out='Dup.html', slides=['slides/c1_form.html'])))
+    run([os.path.join(HERE, 'build_deck.py'), 'build_dup.json'], work, 'build_deck.py — a second form')
+    bcfg = json.load(open(os.path.join(work, 'bundle.json'), encoding='utf-8'))
+    bcfg.update(out='Dup_FULL.html', presenters=[],
+                chapters=[{'file': 'Dup.html', 'prefix': 'd1'}, {'file': 'Selftest_C2.html', 'prefix': 'd2'}])
+    W('bundle_dup.json', json.dumps(bcfg))
+    rc, out = run([os.path.join(HERE, 'bundle_deck.py'), 'bundle_dup.json'], work,
+                  'bundle_deck.py — one form name in two chapters (must fail)')
+    stages.append(('a form name used in two chapters is refused', rc != 0 and 'selftest' in out))
+
+    # a short deck has no contents page: `home` left out must still give a deck
+    # that runs (the browser stage below opens this one too).
+    ncfg = json.load(open(os.path.join(work, 'bundle.json'), encoding='utf-8'))
+    del ncfg['home']
+    ncfg['out'] = 'Nohome_FULL.html'
+    W('bundle_nohome.json', json.dumps(ncfg))
+    rc, _ = run([os.path.join(HERE, 'bundle_deck.py'), 'bundle_nohome.json'], work,
+                'bundle_deck.py — without a contents page')
+    nohome = os.path.join(work, 'Nohome_FULL.html')
+    html = open(nohome, encoding='utf-8').read() if os.path.exists(nohome) else ''
+    stages.append(('a deck without a contents page has no Contents button', rc == 0
+                   and 'id="home"' not in html and 'id="homeBtn"' not in html))
 
     # ---- 4. drift guard --------------------------------------------------
     rc, _ = run([os.path.join(HERE, 'check_drift.py'), 'bundle.json'], work, 'check_drift.py')
@@ -299,6 +354,9 @@ def main():
         rc, _ = run([os.path.join(HERE, 'verify_deck.py'), 'Selftest_FULL.html',
                      '--shots', 'shots/'], work, 'verify_deck.py')
         stages.append(('browser verification', rc == 0))
+        rc, _ = run([os.path.join(HERE, 'verify_deck.py'), 'Nohome_FULL.html',
+                     '--shots', 'shots_nohome/'], work, 'verify_deck.py — without a contents page')
+        stages.append(('browser verification without a contents page', rc == 0))
     except ImportError:
         print('\n== verify_deck.py\n   skipped — pip install playwright && playwright install chromium')
 

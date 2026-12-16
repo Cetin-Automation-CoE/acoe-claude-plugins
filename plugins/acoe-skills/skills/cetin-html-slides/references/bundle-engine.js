@@ -22,6 +22,7 @@
   var rail    = document.getElementById('rail');
   var posEl   = document.getElementById('pos');
   var homeBtn = document.getElementById('homeBtn');
+  var home    = document.getElementById('home');   // null: bundled without a contents page
   var current = 0;
   var animating = false;
   var suppressHash = false;
@@ -41,15 +42,16 @@
   function atHome() { return body.classList.contains('home-open'); }
 
   function openHome(writeHash) {
+    if (!home) { return; }
     body.classList.add('home-open');
     if (writeHash !== false) { setHash('home'); }
-    document.getElementById('home').scrollTop = homeScroll;
+    home.scrollTop = homeScroll;
   }
 
   var homeScroll = 0;
   function openDeck(idx, writeHash) {
     if (atHome()) {
-      homeScroll = document.getElementById('home').scrollTop;
+      homeScroll = home.scrollTop;
       body.classList.remove('home-open');
       fitStage();
     }
@@ -128,9 +130,24 @@
     show(current - 1, -1);
   }
 
+  /* --- 3b. Forms: the answering reader owns the keyboard and the pointer ---
+     A space typed into a text box must not turn the slide. */
+  function inForm(el) { return !!(el && el.closest && el.closest('form, label, input, textarea, select')); }
+
+  /* Answers are saved by Team Hub's page-forms.js. Where it did not load (the
+     deck opened from disk) the browser would reload the deck and put the
+     answers into its address, so stop that and say why. */
+  document.addEventListener('submit', function (e) {
+    if (!e.target.hasAttribute('data-portal-form') || window.PageForms) { return; }
+    e.preventDefault();
+    window.alert(/^c[sz]/i.test(document.documentElement.lang)
+      ? 'Odpovědi se ukládají jen v prezentaci otevřené na Team Hubu.'
+      : 'Answers are saved only when the deck is opened on Team Hub.');
+  });
+
   /* --- 4. input -------------------------------------------------------- */
   document.addEventListener('keydown', function (e) {
-    if (e.target.isContentEditable) { return; }
+    if (e.target.isContentEditable || inForm(e.target)) { return; }
     var k = e.key;
     if (atHome()) {
       if (k === 'Enter') { openDeck(0); }
@@ -144,7 +161,7 @@
   });
 
   /* contents links on the home page */
-  document.getElementById('home').addEventListener('click', function (e) {
+  if (home) { home.addEventListener('click', function (e) {
     var a = e.target.closest('a[href^="#"]');
     if (!a) { return; }
     var h = a.getAttribute('href').slice(1);
@@ -154,7 +171,7 @@
       e.preventDefault();
       openDeck(n - 1);
     }
-  });
+  }); }
 
   if (homeBtn) {
     homeBtn.addEventListener('click', function (e) { e.preventDefault(); openHome(); });
@@ -177,7 +194,7 @@
 
   /* click the right/left half of the stage to advance */
   document.getElementById('viewport').addEventListener('click', function (e) {
-    if (e.target.closest('a, button, video, iframe, .ytbox, input, [contenteditable="true"]')) { return; }
+    if (inForm(e.target) || e.target.closest('a, button, video, iframe, .ytbox, [contenteditable="true"]')) { return; }
     (e.clientX > window.innerWidth * 0.5 ? next : prev)();
   });
 
