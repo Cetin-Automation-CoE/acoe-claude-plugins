@@ -1,7 +1,7 @@
 ---
 name: team-hub-post
 description: |
-  Use when creating, writing, translating, updating or publishing a solution post or a hosted HTML page for Team Hub — the ACOE portal (the site calls itself AI Hub) with the /automation-solutions listing. Triggers: "write a Team Hub post", "team hub post", "add a solution to Team Hub", "showcase post", "solution showcase", "publish the post to DEV / LIVE", "napiš příspěvek na Team Hub", "napiš článek na portál", "publikuj řešení", "post z ACOE-1234", writing up a delivered solution from its ACOE Jira Idea, turning a description of a Power Apps / Power BI / Power Automate / RPA solution into Team Hub content, or a post that does not show up on the portal after it was uploaded.
+  Use when creating, writing, translating, updating or publishing a solution post or a hosted HTML page for Team Hub — the ACOE portal (the site calls itself AI Hub) with the /automation-solutions listing. Triggers: "write a Team Hub post", "team hub post", "add a solution to Team Hub", "showcase post", "solution showcase", "publish the post to DEV / LIVE", "napiš příspěvek na Team Hub", "napiš článek na portál", "publikuj řešení", "post z ACOE-1234", writing up a delivered solution from its ACOE Jira Idea, turning a description of a Power Apps / Power BI / Power Automate / RPA solution into Team Hub content, a page or deck whose form, survey or inputs must be saved ("ulož odpovědi ze stránky"), or a post that does not show up on the portal after it was uploaded.
   Do NOT use for fetching an existing SharePoint showcase page into the team-hub repo — that repo's publish-solution skill does that. Do NOT use for PRD/idea intake — use idea-forge or acoe-jira-idea-intake.
 cowork:
   category: productivity
@@ -380,6 +380,21 @@ either way. Two files that slugify alike (`AI Strategy.html` beside
 so a page renamed after publishing leaves its old blob, card and URL behind
 with nothing to remove them.
 
+### A page that asks readers for something
+
+**Read [references/page-forms.md](references/page-forms.md) before writing the
+page whenever readers fill in, pick or tick something the author wants to
+receive** — feedback, a survey, sign-ups, decisions in a table. A hosted page
+*can* save answers: a form marked `data-portal-form="<name>"` plus one line,
+`<script src="/assets/page-forms.js"></script>`, puts each send into a
+SharePoint list with the reader's name from their sign-in. No Microsoft Forms,
+no flow URL, no "type your name", no CSV to mail back.
+
+Filters, search boxes and tabs that only change what the reader sees need none
+of this.
+
+### Template and upload
+
 Start from [references/html-page-template.html](references/html-page-template.html)
 and upload with
 
@@ -407,6 +422,7 @@ see:
 | Setting Post status on a file row instead of the folder | The workflow acts on folders only; a file row is marked `Failed`. |
 | Waiting on a library command that never completes | Fifteen minutes with no `Idle`, no `Failed` and no On DEV / On LIVE flip means that environment's Logic App is not running the workflow. Publish by upload. |
 | Handing back without running the validator | Team Hub fails *silently* — a broken post just vanishes from the listing. The validator is the only thing that turns that into an error. |
+| Telling the author a hosted page cannot save answers, or leaving inputs that go nowhere | It can, through a marked form: [references/page-forms.md](references/page-forms.md). An existing page gets it only when it is edited and published again. |
 | Uploading the files loose instead of the folder | `<slug>/` is the post: files at the container root belong to nothing. |
 | Editing or commenting on the Jira Idea | This skill reads Jira only. Intake belongs to `acoe-jira-idea-intake`. |
 | Guessing `category` from `Power Platform` | Resolve it from Used Applications, or ask. It is a filter pill people browse by. |
